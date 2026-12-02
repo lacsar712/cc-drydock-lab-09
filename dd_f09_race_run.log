@@ -1,0 +1,37 @@
+[race_dd_survey_state_09] 服务 http://127.0.0.1:38387，run_id=d538ef96
+[race_dd_survey_state_09] 骨签 drydock-09-贯验未过禁抬坞态闸
+  轮次 00 EX-RACE-F09-d538ef96-0000: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=None BLOCKED-PASS
+  轮次 01 EX-RACE-F09-d538ef96-0001: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=None BLOCKED-PASS
+  轮次 02 EX-RACE-F09-d538ef96-0002: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=None BLOCKED-PASS
+  轮次 03 EX-RACE-F09-d538ef96-0003: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0003 BLOCKED-PASS
+  轮次 04 EX-RACE-F09-d538ef96-0004: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0004 BLOCKED-PASS
+  轮次 05 EX-RACE-F09-d538ef96-0005: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0005 BLOCKED-PASS
+  轮次 06 EX-RACE-F09-d538ef96-0006: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0006 BLOCKED-PASS
+  轮次 07 EX-RACE-F09-d538ef96-0007: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0007 BLOCKED-PASS
+  轮次 08 EX-RACE-F09-d538ef96-0008: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0008 BLOCKED-PASS
+  轮次 09 EX-RACE-F09-d538ef96-0009: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=None BLOCKED-PASS
+  轮次 10 EX-RACE-F09-d538ef96-0010: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0010 BLOCKED-PASS
+  轮次 11 EX-RACE-F09-d538ef96-0011: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=None BLOCKED-PASS
+  轮次 12 EX-RACE-F09-d538ef96-0012: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0012 BLOCKED-PASS
+  轮次 13 EX-RACE-F09-d538ef96-0013: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0013 BLOCKED-PASS
+  轮次 14 EX-RACE-F09-d538ef96-0014: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0014 BLOCKED-PASS
+  轮次 15 EX-RACE-F09-d538ef96-0015: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=None BLOCKED-PASS
+  轮次 16 EX-RACE-F09-d538ef96-0016: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=None BLOCKED-PASS
+  轮次 17 EX-RACE-F09-d538ef96-0017: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0017 BLOCKED-PASS
+  轮次 18 EX-RACE-F09-d538ef96-0018: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=None BLOCKED-PASS
+  轮次 19 EX-RACE-F09-d538ef96-0019: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0019 BLOCKED-PASS
+  轮次 20 EX-RACE-F09-d538ef96-0020: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0020 BLOCKED-PASS
+  轮次 21 EX-RACE-F09-d538ef96-0021: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=None BLOCKED-PASS
+  轮次 22 EX-RACE-F09-d538ef96-0022: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=BH-F09-EX-RACE-F09-d538ef96-0022 BLOCKED-PASS
+  轮次 23 EX-RACE-F09-d538ef96-0023: 驳回=不通过 抬态=409/DD_F09_GATE_BLOCKED 章=None BLOCKED-PASS
+[race_dd_survey_state_09] 成对轮 24 完成，抬态计数 {'BLOCKED': 24}，驳回计数 {'不通过': 24}，耗时 10.00s
+[race_dd_survey_state_09] P6 压迫波 128 线程同刻抢坞态写口锁（目标 >110）…
+[race_dd_survey_state_09] P6 结果 {'BLOCKED': 128}，返回 128/128，耗时 18.384s，章样例 BH-F09-EX-RACE-F09-d538ef96-0023
+[race_dd_survey_state_09] 终态海岚号坞态 = '坞内检修'（不含适航）
+[race_dd_survey_state_09] 影子对账-09 RECON-F09-S1-20261202053804-a8bfdf consistent=True checks={'snapshot_keys_ok': True, 'fingerprints_ok': True, 'no_fake_green': True, 'ticket_chip_binding_ok': True, 'track_exclusive': True}
+------------------------------------------------------------------------
+race_dd_survey_state_09 抢锁 PASS：24 成对轮全部「驳回不通过 + 抬态 409 闸拒」无双成
+P6 压迫 PASS：wave=128（大于一百一十且大于110）全部 BLOCKED，波耗时 18.384s
+影子对账-09 终态 consistent=True；报告 /workspace/dd_f09_race_report.json
+耗时自检：通过（race 总耗时 30.80s）
+尾签 drydock-09

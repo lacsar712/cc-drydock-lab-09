@@ -119,6 +119,91 @@ CREATE TABLE IF NOT EXISTS audit_log (
     detail TEXT,
     created_at TEXT NOT NULL
 );
+
+-- drydock-09 主能力：贯验未过禁抬坞态闸（工程形态 A：坞检快照表闸键 + 已过可抬集合读集）
+-- 骨签：drydock-09-贯验未过禁抬坞态闸
+CREATE TABLE IF NOT EXISTS dock_gate_snapshots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ship_id INTEGER NOT NULL REFERENCES ships(id),
+    survey_id INTEGER NOT NULL REFERENCES exit_surveys(id),
+    survey_no TEXT NOT NULL,
+    conclusion TEXT NOT NULL,
+    gate_clearance TEXT NOT NULL,
+    stamp_no TEXT NOT NULL,
+    stamp_kind TEXT NOT NULL,
+    ticket_no TEXT NOT NULL UNIQUE,
+    gate_key TEXT NOT NULL UNIQUE,
+    eligible INTEGER NOT NULL DEFAULT 0,
+    bone_tag TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+-- 结论章与坞态芯片同票：每次坞态芯片签发都绑定快照票号/章号
+CREATE TABLE IF NOT EXISTS dock_state_chips (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ship_id INTEGER NOT NULL REFERENCES ships(id),
+    survey_id INTEGER NOT NULL,
+    ticket_no TEXT NOT NULL,
+    stamp_no TEXT NOT NULL,
+    chip_no TEXT NOT NULL UNIQUE,
+    target_status TEXT NOT NULL,
+    actor TEXT,
+    issued_at TEXT NOT NULL,
+    bone_tag TEXT NOT NULL
+);
+
+-- 未过偷抬的「未过旁影」：恒红审计轨，绝不作为可抬读集（旁路与快照互斥）
+CREATE TABLE IF NOT EXISTS dock_gate_shadows (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ship_id INTEGER NOT NULL REFERENCES ships(id),
+    survey_id INTEGER,
+    survey_no TEXT,
+    conclusion TEXT,
+    attempted_status TEXT NOT NULL,
+    ticket_no TEXT,
+    stamp_no TEXT,
+    gate_key TEXT,
+    shadow_kind TEXT NOT NULL DEFAULT '未过旁影',
+    mark TEXT NOT NULL DEFAULT '红',
+    fingerprint TEXT NOT NULL,
+    detail TEXT,
+    actor TEXT,
+    created_at TEXT NOT NULL,
+    bone_tag TEXT NOT NULL
+);
+
+-- 同事务双写联查影子对账-09 的对账记录
+CREATE TABLE IF NOT EXISTS dock_gate_reconciliations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recon_no TEXT NOT NULL UNIQUE,
+    ship_id INTEGER NOT NULL,
+    joint_json TEXT NOT NULL,
+    consistent INTEGER NOT NULL,
+    actor TEXT,
+    created_at TEXT NOT NULL,
+    bone_tag TEXT NOT NULL
+);
+
+-- 快照闸键拒回刷：结论一经贯验落定，快照只追加，禁止 UPDATE/DELETE
+CREATE TRIGGER IF NOT EXISTS trg_dd_f09_snapshot_no_update
+BEFORE UPDATE ON dock_gate_snapshots
+BEGIN
+    SELECT RAISE(ABORT, 'drydock-09 坞检快照闸键拒回刷');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_dd_f09_snapshot_no_delete
+BEFORE DELETE ON dock_gate_snapshots
+BEGIN
+    SELECT RAISE(ABORT, 'drydock-09 坞检快照闸键拒删除');
+END;
+
+-- 旁路互斥：未过结论的红影不得被对账/旁路标成「已过绿」
+CREATE TRIGGER IF NOT EXISTS trg_dd_f09_shadow_no_fake_green
+BEFORE UPDATE OF mark ON dock_gate_shadows
+WHEN NEW.mark = '绿' AND OLD.mark <> '绿'
+BEGIN
+    SELECT RAISE(ABORT, 'drydock-09 未过结论旁影不得标已过绿（旁路与快照互斥）');
+END;
 """
 
 
@@ -133,8 +218,9 @@ def row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
 @contextmanager
 def connect() -> Iterator[sqlite3.Connection]:
     ensure_data_dir()
-    conn = sqlite3.connect(str(DB_PATH))
+    conn = sqlite3.connect(str(DB_PATH), timeout=15)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 10000")
     conn.execute("PRAGMA foreign_keys = ON")
     try:
         yield conn
@@ -149,6 +235,10 @@ def connect() -> Iterator[sqlite3.Connection]:
 def init_schema() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA_SQL)
+        # 轻量幂等迁移：早期 drydock-09 中间库可能缺 dock_gate_shadows.conclusion
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(dock_gate_shadows)")}
+        if cols and "conclusion" not in cols:
+            conn.execute("ALTER TABLE dock_gate_shadows ADD COLUMN conclusion TEXT")
 
 
 def fetch_all(conn: sqlite3.Connection, sql: str, params: tuple = ()) -> list[dict[str, Any]]:

@@ -75,6 +75,17 @@ PAGE_SPECS = {
             ("ship_type", "类型"),
             ("dock_status", "坞修状态"),
             ("gross_tonnage", "总吨"),
+            ("notes", "名册备注（09 驳回章落册）", "notesCell"),
+        ],
+        "helpers": [
+            "  function notesCell(val) {",
+            "    var div = document.createElement('div');",
+            "    div.className = 'dd-notes-cell';",
+            "    if (!val) { div.textContent = '—'; return div; }",
+            "    div.textContent = val;",
+            "    div.title = val;",
+            "    return div;",
+            "  }",
         ],
         "fields": [
             ("imo_code", "text", "IMO编号"),
@@ -198,7 +209,29 @@ PAGE_SPECS = {
             ("ship_name", "船名"),
             ("result", "结果"),
             ("gate_clearance", "门禁"),
+            ("stamp_no", "结论章编号（09）", "stampCell"),
+            ("gate_ticket_no", "结论章↔坞态芯片同票票号", "monoCell"),
             ("checklist_json", "检查项"),
+        ],
+        "helpers": [
+            "  function stampCell(val, row) {",
+            "    var span = document.createElement('span');",
+            "    if (!val) {",
+            "      span.textContent = '—';",
+            "      span.className = 'dd-stamp dd-stamp-none dd-stamp-sm';",
+            "      return span;",
+            "    }",
+            "    var ok = row && row.stamp_kind === '放行章';",
+            "    span.className = 'dd-stamp dd-stamp-sm ' + (ok ? 'dd-stamp-ok' : 'dd-stamp-deny');",
+            "    span.textContent = (row && row.stamp_kind ? row.stamp_kind : (ok ? '放行章' : '驳回章')) + ' ' + val;",
+            "    return span;",
+            "  }",
+            "  function monoCell(val) {",
+            "    var span = document.createElement('code');",
+            "    span.className = 'dd-mono';",
+            "    span.textContent = val || '—';",
+            "    return span;",
+            "  }",
         ],
         "fields": [
             ("ship_id", "number", "船舶ID"),
@@ -223,12 +256,20 @@ def js_page(name: str, spec: dict) -> str:
         '      return items;',
         '    });',
         '  }',
+        *spec.get("helpers", []),
         '  function render() {',
         '    loadRows().then(function (items) {',
         '      UI.renderTable("data-table", [',
     ]
-    for key, label in spec["cols"]:
-        lines.append(f"        {{ key: '{key}', label: '{label}' }},")
+    for col in spec["cols"]:
+        key, label = col[0], col[1]
+        render_fn = col[2] if len(col) >= 3 else None
+        if render_fn:
+            lines.append(
+                f"        {{ key: '{key}', label: '{label}', render: {render_fn} }},"
+            )
+        else:
+            lines.append(f"        {{ key: '{key}', label: '{label}' }},")
     lines.append("      ], items);")
     lines.append("    }).catch(function (err) {")
     lines.append('      UI.flash(err.message || "加载失败", true);')
@@ -280,6 +321,76 @@ def js_page(name: str, spec: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+DD_F09_CSS = """
+/* ===== drydock-09 贯验未过禁抬坞态闸 · 五页 09 切口（骨签 drydock-09-贯验未过禁抬坞态闸） ===== */
+.dd-f09-panel { border-left: 5px solid var(--danger); background: linear-gradient(180deg, #ffffff 0%, #fdf6f6 100%); }
+.dd-f09-panel h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+.dd-f09-bone { font-size: 0.76rem; font-weight: 600; color: #fff; background: var(--steel-rail); border-radius: 4px; padding: 0.18rem 0.55rem; letter-spacing: 0.02em; }
+.dd-f09-tail { font-size: 0.76rem; font-weight: 700; color: #7a5d12; background: #fdf6e3; border: 1px solid #e3cf9a; border-radius: 4px; padding: 0.16rem 0.5rem; }
+.dd-f09-loading, .dd-f09-error { color: #5c6d7e; font-size: 0.9rem; margin: 0.2rem 0; }
+.dd-f09-error { color: var(--danger); }
+.dd-f09-head { display: flex; gap: 0.8rem; align-items: flex-start; flex-wrap: wrap; margin-bottom: 0.65rem; }
+.dd-lamp { width: 18px; height: 18px; border-radius: 50%; display: inline-block; margin-top: 0.2rem; flex-shrink: 0; }
+.dd-lamp-red { background: var(--danger); box-shadow: 0 0 0 4px rgba(179, 58, 58, 0.18); }
+.dd-lamp-green { background: var(--ok); box-shadow: 0 0 0 4px rgba(45, 106, 79, 0.18); }
+.dd-lamp-gray { background: #9aa7b3; box-shadow: 0 0 0 4px rgba(154, 167, 179, 0.22); }
+.dd-f09-head-text { flex: 1; min-width: 280px; }
+.dd-f09-lamp-line { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; align-items: center; }
+.dd-lamp-word-red { color: var(--danger); }
+.dd-lamp-word-green { color: var(--ok); }
+.dd-lamp-word-gray { color: #6b7885; }
+.dd-gate-code { font-family: Consolas, "Courier New", monospace; font-size: 0.8rem; background: #fde8e8; color: var(--danger); border-radius: 4px; padding: 0.1rem 0.45rem; }
+.dd-f09-decision { font-size: 0.92rem; line-height: 1.6; color: var(--ink); margin-top: 0.3rem; }
+.dd-f09-track { font-size: 0.83rem; color: var(--steel-blue); background: #eef3f8; border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.7rem; margin-bottom: 0.7rem; line-height: 1.6; }
+.dd-mutex-yes { color: var(--ok); }
+.dd-f09-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.5rem 0.85rem; margin: 0.6rem 0; }
+.dd-f09-item { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.7rem; font-size: 0.86rem; }
+.dd-f09-item .k { display: block; color: #6a7a89; font-size: 0.76rem; margin-bottom: 0.18rem; }
+.dd-f09-item .v { font-weight: 600; line-height: 1.5; word-break: break-all; }
+.dd-mono { font-family: Consolas, "Courier New", monospace; font-size: 0.82em; color: var(--steel-rail); }
+.dd-roster-status { color: var(--steel-blue); }
+.dd-danger-text { color: var(--danger); }
+.dd-ok-text { color: var(--ok); }
+.dd-stamp { display: inline-block; border: 2px solid var(--danger); color: var(--danger); border-radius: 6px; padding: 0.12rem 0.55rem; font-weight: 700; letter-spacing: 0.03em; transform: rotate(-2deg); background: rgba(179, 58, 58, 0.06); font-size: 0.85rem; line-height: 1.5; }
+.dd-stamp-ok { border-color: var(--ok); color: var(--ok); background: rgba(45, 106, 79, 0.07); }
+.dd-stamp-deny { border-color: var(--danger); color: var(--danger); background: rgba(179, 58, 58, 0.08); }
+.dd-stamp-none { border-style: dashed; border-color: #9aa7b3; color: #7c8996; background: #f4f7fa; transform: none; font-weight: 500; }
+.dd-stamp-sm { font-size: 0.78rem; padding: 0.08rem 0.4rem; }
+.dd-f09-notes { background: #fff8ec; border: 1px solid #e3cf9a; border-left: 4px solid var(--accent); border-radius: 6px; padding: 0.55rem 0.8rem; font-size: 0.85rem; line-height: 1.7; margin: 0.6rem 0; white-space: pre-wrap; word-break: break-all; }
+.dd-notes-k { font-weight: 700; color: #7a5d12; }
+.dd-notes-cell { max-width: 380px; white-space: normal; line-height: 1.55; font-size: 0.84rem; word-break: break-all; }
+.dd-f09-counts { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.6rem 0; }
+.dd-count { font-size: 0.82rem; background: #eef3f8; border: 1px solid var(--border); border-radius: 999px; padding: 0.2rem 0.72rem; color: #4a5f73; }
+.dd-count b { color: var(--steel-blue); }
+.dd-count-red { background: #fde8e8; border-color: #e6b3b3; }
+.dd-count-red b { color: var(--danger); }
+.dd-f09-shadows { font-size: 0.82rem; margin: 0.5rem 0 0.2rem; }
+.dd-sub-h { font-weight: 600; color: var(--steel-blue); margin: 0.4rem 0; }
+.dd-f09-shadows .data-table { font-size: 0.8rem; }
+.dd-fp { font-family: Consolas, "Courier New", monospace; color: #6a7a89; }
+.dd-mark { display: inline-block; border-radius: 999px; padding: 0.05rem 0.55rem; font-size: 0.78rem; font-weight: 700; }
+.dd-mark-red { background: #fde8e8; color: var(--danger); }
+.dd-mark-green { background: #d8f3e3; color: var(--ok); }
+.dd-f09-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.75rem 0 0.25rem; }
+.dd-btn { padding: 0.45rem 1rem; border-radius: 5px; border: 1px solid var(--steel-blue); background: var(--steel-blue); color: #fff; cursor: pointer; font-size: 0.88rem; }
+.dd-btn:hover { background: var(--steel-blue-light); border-color: var(--steel-blue-light); }
+.dd-btn-attack { background: var(--danger); border-color: var(--danger); }
+.dd-btn-attack:hover { background: #962d2d; border-color: #962d2d; }
+.dd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.dd-f09-action-result { font-size: 0.85rem; line-height: 1.55; min-height: 1.2em; margin: 0.3rem 0; word-break: break-all; }
+.dd-result-ok { color: var(--ok); }
+.dd-result-err { color: var(--danger); font-weight: 600; }
+.dd-f09-chain { margin-top: 0.7rem; padding-top: 0.6rem; border-top: 1px dashed var(--border); font-size: 0.82rem; color: #5c6d7e; display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.dd-chain-title { font-weight: 600; color: var(--steel-blue); }
+.dd-chain-link { color: var(--steel-blue); text-decoration: none; border: 1px solid var(--border); border-radius: 999px; padding: 0.12rem 0.6rem; background: #fff; }
+.dd-chain-link:hover { border-color: var(--steel-blue-light); background: #eef3f8; }
+.dd-chain-current { border-color: var(--accent) !important; color: #7a5d12 !important; background: #fdf6e3 !important; font-weight: 700; }
+.dd-chain-arrow { color: #9aa7b3; }
+.dd-f09-sig { margin-top: 0.55rem; font-size: 0.78rem; color: #8a98a6; display: flex; gap: 0.8rem; flex-wrap: wrap; }
+.dd-f09-sig code { font-family: Consolas, "Courier New", monospace; color: #6a7a89; }
+"""
+
+
 def extra_css_blocks() -> str:
     blocks = []
     states = [
@@ -301,6 +412,8 @@ def extra_css_blocks() -> str:
         blocks.append(
             f".berth-slot-{i} {{ display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.5rem; border: 1px dashed var(--border); margin: 0.15rem; }}"
         )
+    # drydock-09 五页 09 切口样式（骨签随生成器落盘，重建不丢）
+    blocks.append(DD_F09_CSS.strip())
     return "\n".join(blocks)
 
 

@@ -1,0 +1,25 @@
+[verify_dd_f09_pages] 收工五页依次核 09 切口
+[verify_dd_f09_pages] 核验顺序：出坞贯验 → 船名册 → 适航放行证 → 扣留匣 → 进坞申请
+[verify_dd_f09_pages] 骨签 drydock-09-贯验未过禁抬坞态闸  尾签 drydock-09
+[verify_dd_f09_pages] 服务 http://127.0.0.1:47805；canonical 09 状态已 bootstrap：{'survey_id': 1, 'recon_no': 'RECON-F09-S1-20261202055044-f31c39', 'raise_status': 409, 'raise_stamp': 'BH-F09-EX-2026-077'}
+[verify_dd_f09_pages] —— 五页顺序核验 ——
+  [1/5] 出坞贯验 /exit-survey → HTTP 200 09切口面板/骨签 齐全 [PASS]
+  [2/5] 船名册 /ships → HTTP 200 09切口面板/骨签 齐全 [PASS]
+  [3/5] 适航放行证 /seaworth-cert → HTTP 200 09切口面板/骨签 齐全 [PASS]
+  [4/5] 扣留匣 /detention-vault → HTTP 200 09切口面板/骨签 齐全 [PASS]
+  [5/5] 进坞申请 /dock-intake → HTTP 200 09切口面板/骨签 齐全 [PASS]
+[verify_dd_f09_pages] —— 静态资源标记 ——
+  静态资源 /static/js/common.js: HTTP 200 标记齐全 PASS
+  静态资源 /static/js/pages/exit_survey.js: HTTP 200 标记齐全 PASS
+  静态资源 /static/js/pages/ships.js: HTTP 200 标记齐全 PASS
+  静态资源 /static/css/drydock.css: HTTP 200 标记齐全 PASS
+[verify_dd_f09_pages] —— 09 读模型 API 联查 ——
+  cut API checks={"cut_found": true, "lamp_red": true, "not_eligible": true, "snapshot_rejected": true, "stamp_is_bh": true, "stamp_kind_reject": true, "bone_in_cut": true, "notes_has_stamp": true, "notes_has_reject_word": true, "roster_not_seaworthy": true, "survey_row_has_stamp": true, "track_snapshot": true, "mutex": true}
+[verify_dd_f09_pages] —— observer 只读守卫 ——
+  observer checks={"observer_page_200": true, "observer_status_write_403": true, "observer_reconcile_write_403": true}
+------------------------------------------------------------------------
+五页09切口核验 PASS（出坞贯验 → 船名册 → 适航放行证 → 扣留匣 → 进坞申请）
+09 读模型：红灯 红，BH-F09-EX-2026-077 已入名册备注，名册坞态='坞内检修'
+产物报告 /workspace/dd_f09_pages_report.json
+耗时自检：通过（五页核验耗时 5.05s）
+尾签 drydock-09

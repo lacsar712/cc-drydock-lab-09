@@ -1,0 +1,32 @@
+{
+  "bone_tag": "drydock-09-贯验未过禁抬坞态闸",
+  "tail_sign": "drydock-09",
+  "data_dir": "/tmp/drydock-dd-f09-repro-l4e71bx1",
+  "keep_db": false,
+  "hailan": {
+    "id": 1,
+    "ship_name": "海岚号",
+    "imo_code": "9870123",
+    "dock_status": "坞内检修",
+    "notes": "坞检台种子"
+  },
+  "survey_before": {
+    "id": 1,
+    "survey_no": "EX-2026-077",
+    "result": "待贯验",
+    "gate_clearance": "未放行",
+    "checklist_json": "{\"hull_repair\": true, \"thickness_ok\": false, \"cert_ready\": false}"
+  },
+  "survey_after": {
+    "id": 1,
+    "survey_no": "EX-2026-077",
+    "result": "不通过",
+    "gate_clearance": "未放行"
+  },
+  "dock_status_before_raise": "坞内检修",
+  "raise_error": null,
+  "dock_status_after_raise": "适航",
+  "notes_after": "坞检台种子",
+  "contradiction": true,
+  "verdict": "RED_REPRODUCED"
+}

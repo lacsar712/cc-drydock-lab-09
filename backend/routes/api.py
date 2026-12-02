@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any, Callable
 
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -11,6 +12,14 @@ from starlette.routing import Route
 from auth import audit_actor, require_write
 from services.defect_triage import confirm_defect, grade_defect, list_defects
 from services.detention_box import list_vault_items, place_in_vault, release_vault_item
+from services.dock_gate import (
+    BONE_TAG,
+    DockGateBlocked,
+    gate_cut_view,
+    passed_raise_set,
+    reconcile_shadow_09,
+    try_mark_shadow_green,
+)
 from services.dock_intake import advance_application, create_application, list_applications
 from services.exit_survey import complete_survey, create_survey, list_surveys
 from services.hull_thickness import list_readings, record_reading, thickness_alert_board
@@ -61,7 +70,15 @@ async def ships_status(request: Request) -> JSONResponse:
         return denied
     ship_id = int(request.path_params["ship_id"])
     payload = await _parse_json(request)
-    row = update_ship_status(ship_id, payload.get("dock_status", ""), audit_actor(request))
+    try:
+        row = await run_in_threadpool(
+            update_ship_status, ship_id, payload.get("dock_status", ""), audit_actor(request)
+        )
+    except DockGateBlocked as exc:
+        # drydock-09：贯验未过禁抬坞态闸 → 409 + 驳回章编号/同票票号
+        return JSONResponse(exc.to_payload(), status_code=409)
+    if row is None:
+        return JSONResponse({"error": "未找到"}, status_code=404)
     return JSONResponse({"ok": True, "item": row})
 
 
@@ -232,9 +249,58 @@ async def survey_complete(request: Request) -> JSONResponse:
         return denied
     survey_id = int(request.path_params["survey_id"])
     try:
-        row = complete_survey(survey_id, audit_actor(request))
+        row = await run_in_threadpool(complete_survey, survey_id, audit_actor(request))
     except ValueError as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
+    return JSONResponse({"ok": True, "item": row})
+
+
+# ---------------------------------------------------------------------------
+# drydock-09：贯验未过禁抬坞态闸 · 09 切口 / 已过可抬读集 / 影子对账
+# ---------------------------------------------------------------------------
+
+async def dd_f09_cut(request: Request) -> JSONResponse:
+    ship_id_raw = request.query_params.get("ship_id")
+    ship_name = request.query_params.get("ship_name") or "海岚号"
+    ship_id = int(ship_id_raw) if ship_id_raw else None
+    return JSONResponse(gate_cut_view(ship_id=ship_id, ship_name=ship_name))
+
+
+async def dd_f09_passed_raise_set(request: Request) -> JSONResponse:
+    return JSONResponse(
+        {
+            "track": "snapshot",
+            "track_form": "形态A：坞检快照表闸键 + 已过可抬集合读集",
+            "bone_tag": BONE_TAG,
+            "tail_sign": "drydock-09",
+            "items": passed_raise_set(),
+        }
+    )
+
+
+async def dd_f09_reconcile(request: Request) -> JSONResponse:
+    denied = await _write_guard(request)
+    if denied:
+        return denied
+    payload = await _parse_json(request)
+    ship_id = int(payload.get("ship_id") or request.query_params.get("ship_id") or 1)
+    report = await run_in_threadpool(
+        reconcile_shadow_09, ship_id, audit_actor(request) or "shadow_reconcile_09"
+    )
+    return JSONResponse({"ok": True, "report": report})
+
+
+async def dd_f09_shadow_mark_green(request: Request) -> JSONResponse:
+    denied = await _write_guard(request)
+    if denied:
+        return denied
+    shadow_id = int(request.path_params["shadow_id"])
+    try:
+        row = await run_in_threadpool(
+            try_mark_shadow_green, shadow_id, audit_actor(request)
+        )
+    except DockGateBlocked as exc:
+        return JSONResponse(exc.to_payload(), status_code=409)
     return JSONResponse({"ok": True, "item": row})
 
 
@@ -273,4 +339,13 @@ api_routes = [
     Route("/api/surveys", survey_list, methods=["GET"]),
     Route("/api/surveys", survey_create, methods=["POST"]),
     Route("/api/surveys/{survey_id:int}/complete", survey_complete, methods=["POST"]),
+    # drydock-09 贯验未过禁抬坞态闸
+    Route("/api/dd-f09/cut", dd_f09_cut, methods=["GET"]),
+    Route("/api/dd-f09/passed-raise-set", dd_f09_passed_raise_set, methods=["GET"]),
+    Route("/api/dd-f09/reconcile", dd_f09_reconcile, methods=["POST"]),
+    Route(
+        "/api/dd-f09/shadows/{shadow_id:int}/mark-green",
+        dd_f09_shadow_mark_green,
+        methods=["POST"],
+    ),
 ]

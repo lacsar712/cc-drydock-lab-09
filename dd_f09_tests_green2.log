@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /workspace
+plugins: anyio-4.16.0
+collecting ... collected 3 items
+
+tests/test_dd_f09_a.py::DdF09GateThreePieceTest::test_f09_a_dock_write_port_blocks_raise_when_survey_rejected PASSED [ 33%]
+tests/test_dd_f09_a.py::DdF09GateThreePieceTest::test_f09_b_shadow_reconcile_keeps_rejected_shadow_red PASSED [ 66%]
+tests/test_dd_f09_a.py::DdF09GateThreePieceTest::test_f09_c_race_reject_and_raise_no_double_success PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/test_dd_f09_a.py::DdF09GateThreePieceTest::test_f09_a_dock_write_port_blocks_raise_when_survey_rejected
+  /home/node/.local/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 3 passed, 1 warning in 39.28s =========================

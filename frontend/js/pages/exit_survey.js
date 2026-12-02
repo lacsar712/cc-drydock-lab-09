@@ -11,6 +11,24 @@
       return items;
     });
   }
+  function stampCell(val, row) {
+    var span = document.createElement('span');
+    if (!val) {
+      span.textContent = '—';
+      span.className = 'dd-stamp dd-stamp-none dd-stamp-sm';
+      return span;
+    }
+    var ok = row && row.stamp_kind === '放行章';
+    span.className = 'dd-stamp dd-stamp-sm ' + (ok ? 'dd-stamp-ok' : 'dd-stamp-deny');
+    span.textContent = (row && row.stamp_kind ? row.stamp_kind : (ok ? '放行章' : '驳回章')) + ' ' + val;
+    return span;
+  }
+  function monoCell(val) {
+    var span = document.createElement('code');
+    span.className = 'dd-mono';
+    span.textContent = val || '—';
+    return span;
+  }
   function render() {
     loadRows().then(function (items) {
       UI.renderTable("data-table", [
@@ -18,6 +36,8 @@
         { key: 'ship_name', label: '船名' },
         { key: 'result', label: '结果' },
         { key: 'gate_clearance', label: '门禁' },
+        { key: 'stamp_no', label: '结论章编号（09）', render: stampCell },
+        { key: 'gate_ticket_no', label: '结论章↔坞态芯片同票票号', render: monoCell },
         { key: 'checklist_json', label: '检查项' },
       ], items);
     }).catch(function (err) {

@@ -11,6 +11,14 @@
       return items;
     });
   }
+  function notesCell(val) {
+    var div = document.createElement('div');
+    div.className = 'dd-notes-cell';
+    if (!val) { div.textContent = '—'; return div; }
+    div.textContent = val;
+    div.title = val;
+    return div;
+  }
   function render() {
     loadRows().then(function (items) {
       UI.renderTable("data-table", [
@@ -19,6 +27,7 @@
         { key: 'ship_type', label: '类型' },
         { key: 'dock_status', label: '坞修状态' },
         { key: 'gross_tonnage', label: '总吨' },
+        { key: 'notes', label: '名册备注（09 驳回章落册）', render: notesCell },
       ], items);
     }).catch(function (err) {
       UI.flash(err.message || "加载失败", true);

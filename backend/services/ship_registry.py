@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Any
 
 from db import connect, execute, fetch_all, fetch_one
+from services.dock_gate import apply_dock_status
 
 
 def list_ships(status: str | None = None) -> list[dict[str, Any]]:
@@ -55,19 +56,13 @@ def create_ship(payload: dict[str, Any], actor: str) -> dict[str, Any]:
 
 
 def update_ship_status(ship_id: int, dock_status: str, actor: str) -> dict[str, Any] | None:
-    now = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-    with connect() as conn:
-        execute(
-            conn,
-            "UPDATE ships SET dock_status = ? WHERE id = ?",
-            (dock_status, ship_id),
-        )
-        execute(
-            conn,
-            "INSERT INTO audit_log (actor, action, entity, entity_id, detail, created_at) VALUES (?,?,?,?,?,?)",
-            (actor, "status", "ships", ship_id, dock_status, now),
-        )
-    return get_ship(ship_id)
+    """船名册坞态写口（drydock-09 贯验未过禁抬坞态闸）。
+
+    适航形态抬升统一过 ``services.dock_gate.apply_dock_status``：
+    必须命中最新贯验「通过」快照（已过可抬集合），否则抛 DockGateBlocked。
+    非适航形态流转保持原语义。
+    """
+    return apply_dock_status(ship_id, dock_status, actor)
 
 
 def ship_summary() -> list[dict[str, Any]]:
